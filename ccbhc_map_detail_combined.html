@@ -1,0 +1,346 @@
+
+<h2 class="sr-only">Interactive CCBHC state map — click any highlighted state to see its optional measures, innovations, and ROI outcomes in a detail panel below</h2>
+
+<style>
+.chip{display:inline-flex;align-items:center;gap:3px;font-size:10px;padding:2px 7px;border-radius:4px;margin:2px 2px 2px 0;font-weight:500;line-height:1.4;}
+.chip-qbp{background:#EFF5FC;color:#185FA5;}
+.chip-opt{background:#EAF7F2;color:#0F6E56;}
+.chip-inn{background:#FEF4E4;color:#854F0B;}
+.chip-roi{background:#FEF0F0;color:#A32D2D;}
+.state-path{cursor:pointer;transition:opacity .12s;}
+.state-path:hover{opacity:.75;}
+.stat-row{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);}
+.stat-row:last-child{border-bottom:none;}
+.stat-icon{width:22px;height:22px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:500;}
+.detail-col{display:flex;flex-direction:column;gap:2px;}
+.detail-label{font-size:10px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:1px;font-weight:500;}
+.detail-val{font-size:12px;color:var(--color-text-primary);line-height:1.5;}
+</style>
+
+<div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:12px;overflow:hidden;">
+
+  <div style="background:#0C1A2E;padding:12px 18px;">
+    <div style="font-size:17px;font-weight:500;color:#fff;margin-bottom:2px;">CCBHC demonstration states — measures, innovations & ROI</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.45);">Click any state to see optional measures, innovations, and outcomes. Colors = DC relevance tier.</div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px 8px;border-bottom:0.5px solid var(--color-border-tertiary);">
+    <span style="font-size:11px;color:var(--color-text-secondary);align-self:center;margin-right:2px;">Tier:</span>
+    <span style="font-size:11px;display:flex;align-items:center;gap:4px;color:var(--color-text-primary)"><span style="width:9px;height:9px;border-radius:2px;background:#185FA5;display:inline-block"></span>High DC relevance</span>
+    <span style="font-size:11px;display:flex;align-items:center;gap:4px;color:var(--color-text-primary)"><span style="width:9px;height:9px;border-radius:2px;background:#1D9E75;display:inline-block"></span>Model/comparable</span>
+    <span style="font-size:11px;display:flex;align-items:center;gap:4px;color:var(--color-text-primary)"><span style="width:9px;height:9px;border-radius:2px;background:#BA7517;display:inline-block"></span>Monitor</span>
+    <span style="font-size:11px;display:flex;align-items:center;gap:4px;color:var(--color-text-primary)"><span style="width:9px;height:9px;border-radius:2px;background:#E24B4A;display:inline-block"></span>Caution</span>
+    <span style="font-size:11px;display:flex;align-items:center;gap:4px;color:var(--color-text-primary)"><span style="width:9px;height:9px;border-radius:2px;background:#888780;display:inline-block"></span>Former/excluded</span>
+    <span style="font-size:11px;margin-left:10px;display:flex;align-items:center;gap:4px;color:var(--color-text-secondary)">Labels: <span class="chip chip-qbp">QBP</span><span class="chip chip-opt">optional</span><span class="chip chip-inn">innovation</span><span class="chip chip-roi">ROI result</span></span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;">
+    <div style="padding:8px 12px 8px 16px;border-right:0.5px solid var(--color-border-tertiary);">
+      <div id="map" style="width:100%;"></div>
+    </div>
+    <div id="detail" style="padding:14px 16px;min-height:320px;display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--color-text-secondary);font-size:13px;text-align:center;">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" style="margin-bottom:10px;opacity:.3"><circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="1.5"/><path d="M16 10v6l4 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <div style="font-weight:500;color:var(--color-text-primary);margin-bottom:4px;">Click any state</div>
+      <div style="font-size:12px;line-height:1.5;">Select a highlighted state on the map<br>to see its measures, innovations,<br>and outcomes data.</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+const stateDB = {
+  "Minnesota": {
+    tier:"high", cohort:"Established — original 2017, withdrew Dec 2022, rejoined July 2023",
+    measures:{ qbp:["SRA-A","SRA-C"], optional:["TSC","APP-CH","APM-CH"] },
+    innovations:["8 state-specific impact measures calculated by DHS from EHR data","Peer service receipt, telemedicine, housing/residential status tracking","Consumer status transitions (treatment completion, incarceration, suicide death)","Equity tracking (% POC/Latino/non-English receiving services vs. Medicaid population share)","Parallel SPA program running alongside demo"],
+    roi:["~$977K hospitalization savings documented at a single CCBHC during original demo","28% reduction in severe depression rates; 82% of clients reported improvement","Wait times: ~20 days pre-CCBHC → ~13 days during demonstration","Enhanced FMAP = structural financial ROI under demonstration"],
+    note:"No formal state-level cost-benefit analysis published. Strong equity data infrastructure."
+  },
+  "Michigan": {
+    tier:"high", cohort:"Established — CARES Act Oct 2021, extends Sept 2027",
+    measures:{ qbp:["SRA-A","SRA-C","GSD-AD"], optional:["TSC","AMM-AD","WCV-CH"] },
+    innovations:["GSD-AD elevated to QBP — strong physical-behavioral integration emphasis","AMM-AD added for medication adherence gaps in depression","WCV-CH added to keep children in routine preventive care alongside BH services","Disparity Impact Statement (DIS) required — CCBHCs must track outcomes by demographic group and submit annual equity reports","PIHP payment routing layer — critical structural model for DC"],
+    roi:["6x increase in unique individuals served for Outpatient SUD; 8x increase in services","ED utilization declined 2.4% after individuals received CCBHC services","32% decrease in ER utilization at one Detroit CCBHC","78% (FY2021) → 85% (FY2024) of CCBHC-eligible individuals receiving core services","13 initial sites expanded to 35 sites across 30 counties by April 2025"],
+    note:"Most rigorous state-level evaluation — formal independent review by U-Michigan CHRT, publicly published."
+  },
+  "New Jersey": {
+    tier:"high", cohort:"Original 2017 demonstration state",
+    measures:{ qbp:[], optional:["TSC","MDD/SRC-A","WCC-CH"] },
+    innovations:["Family Supports measure added","Supported Employment measure","Medication-Assisted Treatment (MAT) methodology for I-SERV","DEP-REM-6, FUH-CH, IET-AD, GSD-AD, PCR-AD methodology alignment","AMM-AD as clinic measure (measured but not elevated to state optional)"],
+    roi:["87% of CCBHCs reported increase in access to care","Psychiatric hospitalizations decreased","27% decrease in inpatient mental health care","54% decrease in CCBHC patients' ER spending","Improved access to medication-assisted treatment"],
+    note:"Section 223 demonstration. Strong urban safety-net parallel to DC. Recovery Management and Case Management measures added."
+  },
+  "Missouri": {
+    tier:"high", cohort:"Original 2017 demonstration state",
+    measures:{ qbp:[], optional:[] },
+    innovations:["Shares measures across Medicaid, Medicare, CHIP, uninsured — unified measure set","Real-time data integration platform (988-CCBHC integration)","Housing/residential status tracking","Amended Medicaid state plan to formalize CCBHC program"],
+    roi:["Overall increase in patients served from 2017 baseline through Year 7 (FY24)","Integrated data platform enabling cross-payer outcome tracking"],
+    note:"Closest structural analog to DC — urban, Medicaid-heavy. Follows required measures closely. Integrated data infrastructure is key innovation."
+  },
+  "Indiana": {
+    tier:"model", cohort:"New — selected June 2024, DY1 begins 2025",
+    measures:{ qbp:[], optional:[] },
+    innovations:["First state to legislatively require 988-CCBHC alignment (HB 1222, SEA 1 2023)","Center of Excellence (CoE) for EBPs — hub-and-spoke training model for all 24 CMHCs","IU School of Medicine contracted for SUD-focused EBP monitoring and fidelity","988 Equity Committee established to track equity in crisis response by demographic group","All 24 CMHCs engaged in readiness preparation even if not demo sites"],
+    roi:["$100M state investment ($50M/year SFY24–25) to establish demonstration","Enhanced FMAP projected at 8.44 percentage points above standard rate","Initial evaluation average: 2 days vs. 10-day CCBHC benchmark (4C Health, one site)","116 new positions added; 46% reduction in staff turnover (4C Health, 2026)","Rural workforce development cited as key ROI driver"],
+    note:"Newest cohort — DY1 beginning 2025. Statewide outcomes not yet published. Strong legislative foundation reduces political risk."
+  },
+  "Alabama": {
+    tier:"model", cohort:"New — selected June 2024, services began Oct 2024",
+    measures:{ qbp:[], optional:[] },
+    innovations:["Equity-first design — disparity reduction as primary ROI metric and design goal","Disparity Impact Statement required by state","Planning grant used to assess CCBHC readiness and design quality improvement framework","ADMH (state mental health authority) is certifying authority; CMHCs are CCBHC providers","Netsmart platform used to validate data for new entrants"],
+    roi:["Planning stage — no published outcome data yet","Planning grant ROI: infrastructure readiness assessed before full implementation","ADMH focused on equity metrics and planning quality over speed"],
+    note:"Early stage but equity-first model is nationally distinctive. ROI framework being built before outcomes expected."
+  },
+  "Oklahoma": {
+    tier:"model", cohort:"Original 2017 demonstration state",
+    measures:{ qbp:[], optional:["TSC","SRA-BH-C"] },
+    innovations:["Time to Initial Evaluation measure added","Mobile crisis team 24/7 availability","SRA-BH-C (suicide risk — behavioral health) added","Modified client-level measures for age groups"],
+    roi:["24% increase in people served","267% increase in crisis services utilization reported at one site","55% increase in certain access metrics in 2024"],
+    note:"One published study report. Oklahoma DMHSAS regulates SAMHSA measures."
+  },
+  "Kentucky": {
+    tier:"monitor", cohort:"Established — CARES Act Jan 2022, extends Dec 2027",
+    measures:{ qbp:[], optional:["SRA-A","SRA-C"] },
+    innovations:["1915(i) RISE Initiative (Recovery, Independence, Support, Engagement) — CMS-approved March 2025, parallel SPA for SMI/co-occurring SUD","TEAMKY Section 1115 waiver layered with CCBHC demo = multi-authority BH financing","KY DMS Quality Measures Manual V3.0 (publicly available) — sophisticated technical specs","NIAAA Single Alcohol Screening Question (SASQ) specified for ASC measure"],
+    roi:["Enhanced FMAP under demonstration","Kentucky planned to certify additional sites following 2023 federal guidance","No specific statewide outcome data published in reviewed documents","Demo runs Jan 2022–Dec 2027 — 6 years of data will accumulate"],
+    note:"Complex but potentially flexible multi-authority financing structure. New states should study Kentucky's layered approach."
+  },
+  "Iowa": {
+    tier:"monitor", cohort:"New — selected June 2024, CCBHCs began July 2024",
+    measures:{ qbp:[], optional:[] },
+    innovations:["Timing alignment: launched new health home program alongside CCBHC simultaneously","Iowa HHS (not a separate BH agency) administers — simpler governance than multi-agency states","CLAS standards integrated","New health home program launched at same time as CCBHC"],
+    roi:["Enhanced FMAP under demonstration","10+ access improvements documented at early sites","No statewide published outcome data yet — very early stage"],
+    note:"Simplest governance structure. Timing alignment innovation worth watching. Early stage."
+  },
+  "Illinois": {
+    tier:"monitor", cohort:"New — selected June 2024, 19 provider network",
+    measures:{ qbp:[], optional:[] },
+    innovations:["Largest new-state CCBHC provider network (19 providers) selected via competitive RFP","Governor Pritzker high-visibility commitment — signaled directly, reducing political risk","Illinois HFS administers","Governor Pritzker announced selection publicly June 2024"],
+    roi:["Enhanced FMAP under demonstration","No published outcome data — early implementation, no published results"],
+    note:"Large state, large network. High-level visibility is a positive signal. Requires strong state administrative capacity to certify and monitor at scale."
+  },
+  "New York": {
+    tier:"monitor", cohort:"New — selected 2024",
+    measures:{ qbp:[], optional:["TSC","SRA-A","SRA-BH-C","APP-CH","APM-CH"] },
+    innovations:["Suicide Attempts (SU-A) measure added","State-lead measures must align with NY's Medicaid Managed Care Quality Strategy","EHR maintained accurately for billing and tracking — state technical requirement","Focused on Medicaid mental health population penetration"],
+    roi:["21% increase in Medicaid mental health penetration","54% decrease in CCBHC patient ER spending","27% decrease in inpatient mental health care","Significant ER spending avoided"],
+    note:"New York has rich earlier demonstration data. One of the more data-forward new states."
+  },
+  "New Mexico": {
+    tier:"monitor", cohort:"New — selected June 2024, demonstration recently started",
+    measures:{ qbp:[], optional:[] },
+    innovations:["MOUD (Medication for Opioid Use Disorder) provision strongly suggested to all CCBHCs","CCBHCs work with HCA and MCOs to perform quality improvement and timely reporting"],
+    roi:["Cannot find outcome data — demonstration just started","No published outcomes"],
+    note:"Very early stage. MOUD emphasis is notable given DC's opioid context."
+  },
+  "Kansas": {
+    tier:"monitor", cohort:"Original demonstration state",
+    measures:{ qbp:[], optional:[] },
+    innovations:["Mobile crisis team available 24/7","Data warehouse implementation to integrate data from all CCBHCs","Most providers offer all optional measures"],
+    roi:["Estimated 2x access to care at ~40% extra cost to the state","No detailed outcome data found in public documents"],
+    note:"Limited public documentation available. Data warehouse is a useful structural innovation."
+  },
+  "Mississippi": {
+    tier:"monitor", cohort:"Original demonstration state",
+    measures:{ qbp:[], optional:[] },
+    innovations:["Amended Medicaid state plan to formalize CCBHC","Integrated outcome assessments","Shared measures with Medicaid, Medicare, CHIP, and uninsured"],
+    roi:["Overall increase in patients served from 2017 baseline to Year 7 (FY24)","Followed required measures closely — comparable to baseline"],
+    note:"Follows required measures. Plan amendment formalizing CCBHC is a useful legislative step."
+  },
+  "Oregon": {
+    tier:"caution", cohort:"Original 2017 demonstration state",
+    measures:{ qbp:[], optional:[] },
+    innovations:["Senate Bill 832 specifying CCBHC requirements and evaluation","Onsite medical care requirement","Translation and language access services required","20 hours/week required staffing threshold"],
+    roi:["Access to behavioral health treatment increased statewide by 3.2%","Wait times decreased but still above benchmarks at some sites","No net ROI without baselines — clinical gains documented but financial ROI unclear","4.3% increase in certain utilization metrics"],
+    note:"Cautionary case. Clinical gains are real but without proper baselines, net ROI cannot be demonstrated. Key lesson for DC: establish baselines before implementation."
+  },
+  "Vermont": {
+    tier:"former", cohort:"One of 15 original 2017 demonstration states",
+    measures:{ qbp:[], optional:[] },
+    innovations:["CQI requirement: all critical incidents reported within 24 hours"],
+    roi:["Cannot find any outcome data in reviewed documents"],
+    note:"Follows all required measures. No innovative state measures or ROI data identified."
+  },
+  "Rhode Island": {
+    tier:"former", cohort:"Original 2017 demonstration state",
+    measures:{ qbp:[], optional:[] },
+    innovations:["Selected PPS-2 reimbursement model — provides expected cost of providing CCBHC services"],
+    roi:["New process resulted in new intakes; increased access to care","No detailed outcome data published"],
+    note:"PPS-2 selection is a structural decision worth noting. Otherwise limited available data."
+  },
+  "Maine": {
+    tier:"former", cohort:"Implemented CCBHC — original cohort",
+    measures:{ qbp:[], optional:["SRA-A","SRA-C","APP-CH","APM-CH"] },
+    innovations:["Percentage of members with experience surveys requirement","Required participation agreement with Maine's statewide Health Information Exchange"],
+    roi:["Cannot find outcome data in reviewed documents"],
+    note:"All required clinic-collected measures. Health information exchange integration is notable."
+  },
+  "New Hampshire": {
+    tier:"former", cohort:"Original 2017 demonstration state",
+    measures:{ qbp:[], optional:["IET-AD","PCR-AD","APP-CH","APM-CH"] },
+    innovations:["Critical Time Intervention (CTI) Program implemented at all 10 CCBHCs","Follows CMS goal assessment framework and measures process"],
+    roi:["CTI implemented at all 10 CCBHCs — broad rollout","No statewide quantitative outcome data found in reviewed documents"],
+    note:"CTI at all sites is meaningful. Otherwise follows required measures closely."
+  }
+};
+
+const tierColor = {
+  high:"#185FA5", model:"#1D9E75", monitor:"#BA7517",
+  caution:"#E24B4A", former:"#888780"
+};
+const tierLabel = {
+  high:"High DC relevance", model:"Model / comparable",
+  monitor:"Monitor", caution:"Caution", former:"Former / excluded"
+};
+const tierBg = {
+  high:"#EFF5FC", model:"#EAF7F2", monitor:"#FEF4E4",
+  caution:"#FEF0F0", former:"var(--color-background-secondary)"
+};
+
+const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+
+const mapDiv = document.getElementById('map');
+const svg = d3.select('#map').append('svg')
+  .attr('viewBox','0 0 460 290')
+  .attr('width','100%')
+  .style('display','block');
+
+const proj = d3.geoAlbersUsa().scale(580).translate([230,150]);
+const path = d3.geoPath(proj);
+
+function renderDetail(name) {
+  const d = stateDB[name];
+  if (!d) return;
+  const el = document.getElementById('detail');
+  const tc = tierColor[d.tier];
+
+  const mChips = (arr, cls) => arr.map(m =>
+    `<span class="chip ${cls}">${m}</span>`).join('');
+
+  const listItems = (arr) => arr.map(i =>
+    `<div style="display:flex;align-items:flex-start;gap:6px;padding:3px 0;">
+      <span style="color:${tc};font-size:11px;flex-shrink:0;margin-top:1px;">▸</span>
+      <span style="font-size:12px;color:var(--color-text-primary);line-height:1.5;">${i}</span>
+    </div>`).join('');
+
+  const hasMeasures = d.measures.qbp.length || d.measures.optional.length;
+
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:0.5px solid var(--color-border-tertiary);">
+      <div style="width:10px;height:10px;border-radius:2px;background:${tc};flex-shrink:0;"></div>
+      <div>
+        <div style="font-size:15px;font-weight:500;color:var(--color-text-primary);">${name}</div>
+        <div style="font-size:11px;color:var(--color-text-secondary);">${d.cohort}</div>
+      </div>
+      <span style="margin-left:auto;font-size:11px;padding:3px 8px;border-radius:4px;background:${tierBg[d.tier]};color:${tc};font-weight:500;">${tierLabel[d.tier]}</span>
+    </div>
+
+    ${hasMeasures ? `
+    <div style="margin-bottom:10px;">
+      <div class="detail-label" style="margin-bottom:5px;">Optional measures adopted</div>
+      <div>
+        ${d.measures.qbp.length ? mChips(d.measures.qbp,'chip-qbp') : ''}
+        ${d.measures.optional.length ? mChips(d.measures.optional,'chip-opt') : ''}
+        ${!d.measures.qbp.length && !d.measures.optional.length ? '<span style="font-size:12px;color:var(--color-text-secondary);">Follows required measures only</span>' : ''}
+      </div>
+    </div>` : `
+    <div style="margin-bottom:10px;">
+      <div class="detail-label" style="margin-bottom:3px;">Optional measures</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);">Follows required measures only or not confirmed in documents.</div>
+    </div>`}
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px;">
+      <div>
+        <div class="detail-label" style="margin-bottom:5px;">Innovations</div>
+        ${listItems(d.innovations.slice(0,3))}
+      </div>
+      <div>
+        <div class="detail-label" style="margin-bottom:5px;">ROI / outcomes</div>
+        ${listItems(d.roi.slice(0,3))}
+      </div>
+    </div>
+
+    ${d.note ? `<div style="background:var(--color-background-secondary);border-radius:6px;padding:7px 10px;border-left:2px solid ${tc};">
+      <span style="font-size:11px;font-weight:500;color:${tc};">Note: </span>
+      <span style="font-size:11px;color:var(--color-text-secondary);">${d.note}</span>
+    </div>` : ''}
+  `;
+}
+
+let selected = null;
+
+d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json').then(us => {
+  const features = topojson.feature(us, us.objects.states).features;
+
+  svg.selectAll('path.s')
+    .data(features)
+    .join('path')
+    .attr('class','s state-path')
+    .attr('d', path)
+    .attr('fill', d => {
+      const info = stateDB[d.properties.name];
+      return info ? tierColor[info.tier] : (isDark ? '#2a2a28' : '#dddbd4');
+    })
+    .attr('stroke','#fff')
+    .attr('stroke-width', 0.7)
+    .attr('opacity', d => stateDB[d.properties.name] ? 1 : 0.35)
+    .on('click', function(event, d) {
+      const name = d.properties.name;
+      if (!stateDB[name]) return;
+      svg.selectAll('path.s').attr('stroke','#fff').attr('stroke-width',0.7);
+      d3.select(this).attr('stroke','#fff').attr('stroke-width',2);
+      selected = name;
+      renderDetail(name);
+    });
+
+  const abbrMap = {
+    "Michigan":"MI","Missouri":"MO","New Jersey":"NJ","Minnesota":"MN",
+    "Indiana":"IN","Alabama":"AL","Oklahoma":"OK","Iowa":"IA",
+    "New Mexico":"NM","Kansas":"KS","Kentucky":"KY","Illinois":"IL",
+    "New York":"NY","Mississippi":"MS","Oregon":"OR","Vermont":"VT",
+    "Rhode Island":"RI","Maine":"ME","New Hampshire":"NH"
+  };
+  const tiny = ["New Jersey","Rhode Island","Vermont","Maine","New Hampshire"];
+  const offsets = {"New Jersey":[38,18],"Rhode Island":[42,8],"Vermont":[42,-8],"Maine":[42,-22],"New Hampshire":[42,2]};
+
+  features.forEach(d => {
+    const name = d.properties.name;
+    if (!stateDB[name]) return;
+    const abbr = abbrMap[name];
+    const c = path.centroid(d);
+    if (!c || isNaN(c[0])) return;
+    let [cx,cy] = c;
+
+    const nudge = {"Minnesota":[-3,0],"Michigan":[5,-3],"Iowa":[0,2],"Illinois":[0,2]};
+    if (nudge[name]) { cx+=nudge[name][0]; cy+=nudge[name][1]; }
+
+    if (!tiny.includes(name)) {
+      svg.append('text').attr('x',cx).attr('y',cy+1)
+        .attr('text-anchor','middle').attr('dominant-baseline','middle')
+        .attr('font-family','var(--font-sans)').attr('font-size',8)
+        .attr('font-weight',500).attr('fill','#fff').attr('pointer-events','none')
+        .text(abbr);
+    } else {
+      const [ox,oy] = offsets[name]||[35,0];
+      const tx=cx+ox, ty=cy+oy;
+      svg.append('line').attr('x1',cx).attr('y1',cy).attr('x2',tx-6).attr('y2',ty)
+        .attr('stroke',tierColor[stateDB[name].tier]).attr('stroke-width',0.8).attr('opacity',.8);
+      svg.append('circle').attr('cx',tx).attr('cy',ty).attr('r',7)
+        .attr('fill',tierColor[stateDB[name].tier]).attr('stroke','#fff').attr('stroke-width',0.7);
+      svg.append('text').attr('x',tx).attr('y',ty+1)
+        .attr('text-anchor','middle').attr('dominant-baseline','middle')
+        .attr('font-family','var(--font-sans)').attr('font-size',7)
+        .attr('font-weight',500).attr('fill','#fff').attr('pointer-events','none')
+        .text(abbr);
+    }
+  });
+
+  renderDetail('Michigan');
+  svg.selectAll('path.s').filter(d => d.properties.name === 'Michigan')
+    .attr('stroke-width', 2);
+
+}).catch(() => {
+  document.getElementById('detail').innerHTML = '<p style="font-size:13px;color:var(--color-text-secondary);">Map failed to load.</p>';
+});
+</script>
